@@ -1,191 +1,236 @@
-from django.core.paginator import Paginator
+
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Exists, OuterRef, Q, Sum
-from django.shortcuts import (
-    get_object_or_404,
-    redirect,
-    render,
-)
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
+from django.views.generic import (
+    ListView,
+    DetailView,
+    CreateView,
+    UpdateView,
+)
+
 from approvals.models import Approval
 from employees.models import Employee
+from purchase_approval.utils import DataMixin
+
 from .forms import RequestFilterForm, RequestForm
 from .models import Request
 
 
-def requests(request):
-    form = RequestFilterForm(request.GET or None)
-    form_valid = form.is_bound and form.is_valid()
+class RequestListView(DataMixin, ListView):
 
-    search = ""
-    employee = ""
-    min_amount = None
-    status = ""
-    sort = "id"
-    error = ""
+    model = Request
+    template_name = "purchase_requests/request_list.html"
+    context_object_name = "requests"
 
-    if form_valid:
-        search = form.cleaned_data.get("q") or ""
-        employee = form.cleaned_data.get("employee") or ""
-        min_amount = form.cleaned_data.get("min_amount")
-        status = form.cleaned_data.get("status") or ""
-        sort = form.cleaned_data.get("sort") or "id"
+    title_page = "Заявки на закупку"
+    ordering = ("id",)
+    allow_empty = True
 
-    elif form.is_bound:
-        error = "Проверьте корректность параметров фильтрации."
+    extra_context = {
+        "page_description": (
+            "Просмотр, поиск и фильтрация заявок на закупку"
+        ),
+    }
 
-    requests_list = (
-        Request.objects
-        .select_related("employee")
-        .annotate(
-            has_approvals=Exists(
-                Approval.objects.filter(
-                    request_id=OuterRef("pk")
+    def get_queryset(self):
+        self.filter_form = RequestFilterForm(
+            self.request.GET or None
+        )
+
+        self.filter_valid = (
+            self.filter_form.is_bound
+            and self.filter_form.is_valid()
+        )
+
+        self.error = ""
+
+        search = ""
+        employee = ""
+        min_amount = None
+        status = ""
+        sort = "id"
+
+        if self.filter_valid:
+            data = self.filter_form.cleaned_data
+
+            search = data.get("q") or ""
+            employee = data.get("employee") or ""
+            min_amount = data.get("min_amount")
+            status = data.get("status") or ""
+            sort = data.get("sort") or "id"
+
+        elif self.filter_form.is_bound:
+            self.error = (
+                "Проверьте корректность параметров фильтрации."
+            )
+
+        requests_list = (
+            super()
+            .get_queryset()
+            .select_related("employee")
+            .annotate(
+                has_approvals=Exists(
+                    Approval.objects.filter(
+                        request_id=OuterRef("pk")
+                    )
                 )
             )
         )
-    )
 
-    if search:
-        requests_list = requests_list.filter(
-            Q(name__icontains=search)
-            | Q(contractor__icontains=search)
+        if search:
+            requests_list = requests_list.filter(
+                Q(name__icontains=search)
+                | Q(contractor__icontains=search)
+            )
+
+        if employee:
+            requests_list = requests_list.filter(
+                employee__name__icontains=employee
+            )
+
+        if min_amount is not None:
+            requests_list = requests_list.filter(
+                amount__gte=min_amount
+            )
+
+        if status:
+            requests_list = requests_list.filter(
+                status=status
+            )
+
+        sort_fields = {
+            "id": "id",
+            "name": "name",
+            "amount_asc": "amount",
+            "amount_desc": "-amount",
+            "employee": "employee__name",
+        }
+
+        sort_field = sort_fields.get(
+            sort,
+            self.ordering[0],
         )
 
-    if employee:
-        requests_list = requests_list.filter(
-            employee__name__icontains=employee
+        return requests_list.order_by(
+            sort_field,
+            "id",
         )
 
-    if min_amount is not None:
-        requests_list = requests_list.filter(
-            amount__gte=min_amount
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        return self.get_mixin_context(
+            context,
+            form=self.filter_form,
+            error=self.error,
+            total_requests=context["paginator"].count,
         )
 
-    if status:
-        requests_list = requests_list.filter(
-            status=status
+
+class RequestDetailView(DataMixin, DetailView):
+
+    model = Request
+    template_name = "purchase_requests/request_detail.html"
+    context_object_name = "purchase_request"
+
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
+
+    def get_queryset(self):
+        return Request.objects.select_related("employee")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        return self.get_mixin_context(
+            context,
+            title=f"Заявка №{self.object.pk}: {self.object.name}",
         )
 
-    sort_fields = {
-        "id": "id",
-        "name": "name",
-        "amount_asc": "amount",
-        "amount_desc": "-amount",
-        "employee": "employee__name",
-    }
 
-    requests_list = requests_list.order_by(
-        sort_fields.get(sort, "id"),
-        "id",
-    )
+class RequestCreateView(
+    DataMixin,
+    LoginRequiredMixin,
+    CreateView,
+):
 
-    paginator = Paginator(requests_list, 5)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
+    model = Request
+    form_class = RequestForm
+    template_name = "purchase_requests/request_form.html"
+    context_object_name = "purchase_request"
 
-    context = {
-        "requests": page_obj,
-        "page_obj": page_obj,
-        "form": form,
-        "error": error,
-    }
+    title_page = "Создание заявки"
 
-    return render(
-        request,
-        "purchase_requests/request_list.html",
-        context,
-    )
+    login_url = reverse_lazy("homepage:login")
+    success_url = reverse_lazy("purchase_requests:requests")
+
+    def form_valid(self, form):
+        employee = Employee.objects.filter(
+            user=self.request.user
+        ).first()
+
+        if employee is None:
+            form.add_error(
+                None,
+                "Ваша учётная запись не связана с сотрудником.",
+            )
+
+            return self.form_invalid(form)
+
+        # Назначаем автора на стороне сервера.
+        form.instance.employee = employee
+
+        return super().form_valid(form)
 
 
-def request_create(request):
-    if request.method == "POST":
-        form = RequestForm(
-            request.POST,
-            request.FILES,
+class RequestUpdateView(
+    DataMixin,
+    LoginRequiredMixin,
+    UpdateView,
+):
+
+    model = Request
+    form_class = RequestForm
+    template_name = "purchase_requests/request_form.html"
+    context_object_name = "purchase_request"
+
+    title_page = "Редактирование заявки"
+
+    pk_url_kwarg = "request_id"
+
+    login_url = reverse_lazy("homepage:login")
+    success_url = reverse_lazy("purchase_requests:requests")
+
+    def get_queryset(self):
+        return Request.objects.created().filter(
+            approvals__isnull=True,
+            employee__user=self.request.user,
         )
-
-        if form.is_valid():
-            form.save()
-            return redirect("purchase_requests:requests")
-
-    else:
-        form = RequestForm()
-
-    return render(
-        request,
-        "purchase_requests/request_form.html",
-        {"form": form},
-    )
-
-
-def request_update(request, request_id):
-
-    purchase_request = get_object_or_404(
-        Request.objects.created().filter(
-            approvals__isnull=True
-        ),
-        pk=request_id,
-    )
-
-    if request.method == "POST":
-        form = RequestForm(
-            request.POST,
-            instance=purchase_request,
-        )
-
-        if form.is_valid():
-            form.save()
-
-            return redirect("purchase_requests:requests")
-
-    else:
-        form = RequestForm(
-            request.POST,
-            request.FILES,
-            instance=purchase_request,
-        )
-
-    return render(
-        request,
-        "purchase_requests/request_form.html",
-        {
-            "form": form,
-            "purchase_request": purchase_request,
-        },
-    )
 
 
 @require_POST
+@login_required(login_url="homepage:login")
 def request_cancel(request, request_id):
 
     purchase_request = get_object_or_404(
         Request.objects.created().filter(
-            approvals__isnull=True
+            approvals__isnull=True,
+            employee__user=request.user,
         ),
         pk=request_id,
     )
 
-    # Меняем статус, не удаляя запись.
     purchase_request.cancel()
 
     return redirect("purchase_requests:requests")
 
 
-def request_detail(request, slug):
-    purchase_request = get_object_or_404(
-        Request.objects.select_related("employee"),
-        slug=slug,
-    )
-
-    return render(
-        request,
-        "purchase_requests/request_detail.html",
-        {"purchase_request": purchase_request},
-    )
-
-
 def request_detail_by_id(request, request_id):
-    """Перенаправление со старого числового адреса."""
+
     purchase_request = get_object_or_404(
         Request,
         pk=request_id,
@@ -197,6 +242,7 @@ def request_detail_by_id(request, request_id):
 
 
 def statistics(request):
+
     total_requests = Request.objects.count()
 
     total_amount = Request.objects.aggregate(

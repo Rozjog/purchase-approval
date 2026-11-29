@@ -7,7 +7,7 @@ app_name = "purchase_requests"
 urlpatterns = [
     path(
         "",
-        views.requests,
+        views.RequestListView.as_view(),
         name="requests",
     ),
     path(
@@ -17,12 +17,12 @@ urlpatterns = [
     ),
     path(
         "create/",
-        views.request_create,
+        views.RequestCreateView.as_view(),
         name="request_create",
     ),
     path(
         "<int:request_id>/edit/",
-        views.request_update,
+        views.RequestUpdateView.as_view(),
         name="request_update",
     ),
     path(
@@ -37,7 +37,7 @@ urlpatterns = [
     ),
     path(
         "<slug:slug>/",
-        views.request_detail,
+        views.RequestDetailView.as_view(),
         name="request_detail",
     ),
 ]
