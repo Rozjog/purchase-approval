@@ -1,7 +1,7 @@
-
-from django.shortcuts import get_object_or_404, render
-
+from django.shortcuts import render
+from django.views.generic import DetailView
 from employees.models import Employee
+from purchase_approval.utils import DataMixin
 
 
 def employees(request):
@@ -18,18 +18,18 @@ def employees(request):
     )
 
 
-def employee_detail(request, employee_id):
-    employee = get_object_or_404(
-        Employee,
-        pk=employee_id,
-    )
+class EmployeeDetailView(DataMixin, DetailView):
 
-    context = {
-        "employee": employee,
-    }
+    model = Employee
+    template_name = "employees/employee_detail.html"
+    context_object_name = "employee"
 
-    return render(
-        request,
-        "employees/employee_detail.html",
-        context,
-    )
+    pk_url_kwarg = "employee_id"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        return self.get_mixin_context(
+            context,
+            title=f"Сотрудник: {self.object.name}",
+        )

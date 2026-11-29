@@ -1,5 +1,6 @@
 
-<nav class="nav p-3">
+<nav class="nav p-3 align-items-center">
+
     <a class="nav-link"
         href="{% url 'homepage:index' %}">
         Главная
@@ -11,7 +12,7 @@
     </a>
 
     <a class="nav-link"
-    href="{% url 'purchase_requests:requests' %}">
+        href="{% url 'purchase_requests:requests' %}">
         Заявки ({{ requests_count }})
     </a>
 
@@ -26,7 +27,44 @@
     </a>
 
     <a class="nav-link"
-    href="{% url 'purchase_requests:statistics' %}">
+        href="{% url 'purchase_requests:statistics' %}">
         Статистика
     </a>
+
+    <div class="ms-auto d-flex align-items-center gap-3">
+
+        {% if user.is_authenticated %}
+
+            <span class="text-muted">
+                {{ user.username }}
+            </span>
+
+            <form
+                method="post"
+                action="{% url 'homepage:logout' %}"
+                class="m-0"
+            >
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="btn btn-outline-secondary btn-sm"
+                >
+                    Выйти
+                </button>
+            </form>
+
+        {% else %}
+
+            <a
+                href="{% url 'homepage:login' %}"
+                class="btn btn-outline-primary btn-sm"
+            >
+                Войти
+            </a>
+
+        {% endif %}
+
+    </div>
+
 </nav>

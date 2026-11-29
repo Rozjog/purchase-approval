@@ -1,4 +1,6 @@
+
 <article class="card request-card mb-3">
+
     <div class="card-body">
 
         <h2 class="card-title">
@@ -34,33 +36,39 @@
                 Подробнее
             </a>
 
-            {% if purchase_request.status == "Создана" and not purchase_request.has_approvals %}
+            {% if user.is_authenticated and purchase_request.employee.user_id == user.id %}
 
-                <a
-                    href="{% url 'purchase_requests:request_update' purchase_request.id %}"
-                    class="btn btn-warning"
-                >
-                    Редактировать
-                </a>
+                {% if purchase_request.status == "Создана" and not purchase_request.has_approvals %}
 
-                <form
-                    method="post"
-                    action="{% url 'purchase_requests:request_cancel' purchase_request.id %}"
-                    class="d-inline"
-                >
-                    {% csrf_token %}
-
-                    <button
-                        type="submit"
-                        class="btn btn-danger"
+                    <a
+                        href="{% url 'purchase_requests:request_update' purchase_request.id %}"
+                        class="btn btn-warning"
                     >
-                        Отменить заявку
-                    </button>
-                </form>
+                        Редактировать
+                    </a>
+
+                    <form
+                        method="post"
+                        action="{% url 'purchase_requests:request_cancel' purchase_request.id %}"
+                        class="d-inline"
+                    >
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="btn btn-danger"
+                        >
+                            Отменить заявку
+                        </button>
+
+                    </form>
+
+                {% endif %}
 
             {% endif %}
 
         </div>
 
     </div>
+
 </article>

@@ -1,50 +1,19 @@
-{% extends "base.html" %}
 
-{% block title %}
-    {% if purchase_request %}
-        Редактирование заявки — Purchase Approval
-    {% else %}
-        Создание заявки — Purchase Approval
-    {% endif %}
-{% endblock %}
+{% extends "base.html" %}
 
 {% block content %}
 
-{% if purchase_request %}
-    <h1 class="mb-4">
-        Редактирование заявки №{{ purchase_request.id }}
-    </h1>
-{% else %}
-    <h1 class="mb-4">
-        Создание заявки на закупку
-    </h1>
-{% endif %}
+<h1 class="mb-4">
+    {{ title }}
+
+    {% if purchase_request %}
+        №{{ purchase_request.id }}
+    {% endif %}
+</h1>
 
 <form method="post" enctype="multipart/form-data">
 
     {% csrf_token %}
-
-    {% for field in form %}
-        <div class="mb-3">
-
-            {{ field.label_tag }}
-
-            {{ field }}
-
-            {% if field.help_text %}
-                <div class="form-text">
-                    {{ field.help_text }}
-                </div>
-            {% endif %}
-
-            {% for error in field.errors %}
-                <div class="text-danger small mt-1">
-                    {{ error }}
-                </div>
-            {% endfor %}
-
-        </div>
-    {% endfor %}
 
     {% for error in form.non_field_errors %}
         <div class="alert alert-danger">
@@ -52,17 +21,45 @@
         </div>
     {% endfor %}
 
+    {% for field in form %}
+
+        <div class="mb-3">
+
+            {{ field.label_tag }}
+
+            {{ field }}
+
+            {% if field.help_text %}
+
+                <div class="form-text">
+                    {{ field.help_text }}
+                </div>
+
+            {% endif %}
+
+            {% for error in field.errors %}
+
+                <div class="text-danger small mt-1">
+                    {{ error }}
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% endfor %}
+
     <div class="d-flex gap-2">
 
-        {% if purchase_request %}
-            <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary">
+
+            {% if purchase_request %}
                 Сохранить изменения
-            </button>
-        {% else %}
-            <button type="submit" class="btn btn-primary">
+            {% else %}
                 Создать заявку
-            </button>
-        {% endif %}
+            {% endif %}
+
+        </button>
 
         <a
             href="{% url 'purchase_requests:requests' %}"
