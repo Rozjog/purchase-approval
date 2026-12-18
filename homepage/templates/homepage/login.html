@@ -70,6 +70,12 @@
                         value="{{ next }}"
                     >
 
+                    <p>
+                        <a href="{% url 'users:password_reset' %}">
+                            Забыли пароль?
+                        </a>
+                    </p>
+
                     <button
                         type="submit"
                         class="btn btn-primary w-100"
@@ -84,5 +90,7 @@
 
     </div>
 </div>
+
+
 
 {% endblock %}

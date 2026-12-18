@@ -142,3 +142,12 @@ INTERNAL_IPS = [
 ]
 
 AUTH_USER_MODEL = "users.User"
+
+# Настройки электронной почты
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+
+DEFAULT_FROM_EMAIL = "purchase-approval@example.com"
+
+LOGIN_URL = "homepage:login"

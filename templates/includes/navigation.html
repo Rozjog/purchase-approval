@@ -34,6 +34,10 @@
     <div class="ms-auto d-flex align-items-center gap-3">
 
         {% if user.is_authenticated %}
+            
+            <a href="{% url 'users:password_change' %}">
+                Сменить пароль
+            </a>
 
             <span class="text-muted">
                 {{ user.username }}
