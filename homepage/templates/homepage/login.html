@@ -18,7 +18,11 @@
 
                 {% if form.errors %}
                     <div class="alert alert-danger">
-                        Проверьте имя пользователя и пароль.
+                        {% for error in form.non_field_errors %}
+                            {{ error }}
+                        {% empty %}
+                            Проверьте имя пользователя и пароль.
+                        {% endfor %}
                     </div>
                 {% endif %}
 
@@ -31,7 +35,7 @@
                             for="id_username"
                             class="form-label"
                         >
-                            Имя пользователя
+                            {{ form.username.label }}
                         </label>
 
                         <input
@@ -51,7 +55,7 @@
                             for="id_password"
                             class="form-label"
                         >
-                            Пароль
+                            {{ form.password.label }}
                         </label>
 
                         <input

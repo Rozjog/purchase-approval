@@ -20,7 +20,7 @@ from .forms import RequestFilterForm, RequestForm
 from .models import Request
 
 
-class RequestListView(DataMixin, ListView):
+class RequestListView(LoginRequiredMixin, DataMixin, ListView):
 
     model = Request
     template_name = "purchase_requests/request_list.html"
@@ -49,7 +49,6 @@ class RequestListView(DataMixin, ListView):
         self.error = ""
 
         search = ""
-        employee = ""
         min_amount = None
         status = ""
         sort = "id"
@@ -58,7 +57,6 @@ class RequestListView(DataMixin, ListView):
             data = self.filter_form.cleaned_data
 
             search = data.get("q") or ""
-            employee = data.get("employee") or ""
             min_amount = data.get("min_amount")
             status = data.get("status") or ""
             sort = data.get("sort") or "id"
@@ -71,6 +69,7 @@ class RequestListView(DataMixin, ListView):
         requests_list = (
             super()
             .get_queryset()
+            .accessible_to(self.request.user)
             .select_related("employee")
             .annotate(
                 has_approvals=Exists(
@@ -85,11 +84,6 @@ class RequestListView(DataMixin, ListView):
             requests_list = requests_list.filter(
                 Q(name__icontains=search)
                 | Q(contractor__icontains=search)
-            )
-
-        if employee:
-            requests_list = requests_list.filter(
-                employee__name__icontains=employee
             )
 
         if min_amount is not None:
@@ -107,7 +101,6 @@ class RequestListView(DataMixin, ListView):
             "name": "name",
             "amount_asc": "amount",
             "amount_desc": "-amount",
-            "employee": "employee__name",
         }
 
         sort_field = sort_fields.get(
@@ -131,7 +124,7 @@ class RequestListView(DataMixin, ListView):
         )
 
 
-class RequestDetailView(DataMixin, DetailView):
+class RequestDetailView(LoginRequiredMixin, DataMixin, DetailView):
 
     model = Request
     template_name = "purchase_requests/request_detail.html"
@@ -141,7 +134,9 @@ class RequestDetailView(DataMixin, DetailView):
     slug_url_kwarg = "slug"
 
     def get_queryset(self):
-        return Request.objects.select_related("employee")
+        return Request.objects.accessible_to(
+            self.request.user
+        ).select_related("employee")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -153,8 +148,8 @@ class RequestDetailView(DataMixin, DetailView):
 
 
 class RequestCreateView(
-    DataMixin,
     LoginRequiredMixin,
+    DataMixin,
     CreateView,
 ):
 
@@ -188,8 +183,8 @@ class RequestCreateView(
 
 
 class RequestUpdateView(
-    DataMixin,
     LoginRequiredMixin,
+    DataMixin,
     UpdateView,
 ):
 
@@ -206,10 +201,9 @@ class RequestUpdateView(
     success_url = reverse_lazy("purchase_requests:requests")
 
     def get_queryset(self):
-        return Request.objects.created().filter(
-            approvals__isnull=True,
-            employee__user=self.request.user,
-        )
+        return Request.objects.accessible_to(
+            self.request.user, "change_request"
+        ).created().filter(approvals__isnull=True)
 
 
 @require_POST
@@ -217,10 +211,9 @@ class RequestUpdateView(
 def request_cancel(request, request_id):
 
     purchase_request = get_object_or_404(
-        Request.objects.created().filter(
-            approvals__isnull=True,
-            employee__user=request.user,
-        ),
+        Request.objects.accessible_to(
+            request.user, "cancel_request"
+        ).created().filter(approvals__isnull=True),
         pk=request_id,
     )
 
@@ -229,10 +222,11 @@ def request_cancel(request, request_id):
     return redirect("purchase_requests:requests")
 
 
+@login_required
 def request_detail_by_id(request, request_id):
 
     purchase_request = get_object_or_404(
-        Request,
+        Request.objects.accessible_to(request.user),
         pk=request_id,
     )
 

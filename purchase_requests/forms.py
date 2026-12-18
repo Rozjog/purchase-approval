@@ -15,17 +15,6 @@ class RequestFilterForm(forms.Form):
         ),
     )
 
-    employee = forms.CharField(
-        required=False,
-        label="Имя сотрудника",
-        widget=forms.TextInput(
-            attrs={
-                "class": "form-control",
-                "placeholder": "Например, Иван",
-            }
-        ),
-    )
-
     min_amount = forms.IntegerField(
         required=False,
         min_value=0,
@@ -64,7 +53,6 @@ class RequestFilterForm(forms.Form):
             ("name", "Названию"),
             ("amount_asc", "Сумме (по возрастанию)"),
             ("amount_desc", "Сумме (по убыванию)"),
-            ("employee", "Имени сотрудника"),
         ],
         widget=forms.Select(
             attrs={"class": "form-select"}

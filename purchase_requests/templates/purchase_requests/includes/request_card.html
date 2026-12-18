@@ -36,9 +36,9 @@
                 Подробнее
             </a>
 
-            {% if user.is_authenticated and purchase_request.employee.user_id == user.id %}
+            {% if purchase_request.status == "Создана" and not purchase_request.has_approvals %}
 
-                {% if purchase_request.status == "Создана" and not purchase_request.has_approvals %}
+                {% if purchase_request.employee.user_id == user.id or perms.purchase_requests.change_request %}
 
                     <a
                         href="{% url 'purchase_requests:request_update' purchase_request.id %}"
@@ -47,6 +47,9 @@
                         Редактировать
                     </a>
 
+                {% endif %}
+
+                {% if purchase_request.employee.user_id == user.id or perms.purchase_requests.cancel_request %}
                     <form
                         method="post"
                         action="{% url 'purchase_requests:request_cancel' purchase_request.id %}"

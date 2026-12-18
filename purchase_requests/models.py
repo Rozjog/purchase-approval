@@ -8,6 +8,13 @@ from unidecode import unidecode
 
 class RequestQuerySet(models.QuerySet):
 
+    def accessible_to(self, user, permission="view_request"):
+        if not user.is_authenticated:
+            return self.none()
+        if user.has_perm(f"purchase_requests.{permission}"):
+            return self
+        return self.filter(employee__user=user)
+
     def created(self):
         return self.filter(status=self.model.Status.CREATED)
 
@@ -51,10 +58,10 @@ class Request(models.Model):
     )
 
     image = models.ImageField(
-    upload_to="requests/",
-    blank=True,
-    null=True,
-    verbose_name="Изображение заявки",
+        upload_to="requests/",
+        blank=True,
+        null=True,
+        verbose_name="Изображение заявки",
     )
 
     employee = models.ForeignKey(
@@ -148,5 +155,8 @@ class Request(models.Model):
 
     class Meta:
         ordering = ["id"]
+        permissions = [
+            ("cancel_request", "Может отменять любые заявки"),
+        ]
         verbose_name = "Заявка"
         verbose_name_plural = "Заявки"

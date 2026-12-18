@@ -1,6 +1,8 @@
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path, reverse_lazy
 
+from users.forms import LoginForm
+
 from . import views
 
 
@@ -15,6 +17,7 @@ urlpatterns = [
     path(
         "login/",
         LoginView.as_view(
+            form_class=LoginForm,
             template_name="homepage/login.html",
             next_page=reverse_lazy("homepage:index"),
             redirect_authenticated_user=True,

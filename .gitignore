@@ -18,3 +18,4 @@ db.sqlite3
 media/
 
 sent_emails/
+.django_secret_key

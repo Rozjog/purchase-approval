@@ -28,7 +28,7 @@
 
     {% for field in form %}
 
-        <div class="{% if field.name == 'q' or field.name == 'employee' %}col-md-6{% else %}col-md-4{% endif %}">
+        <div class="{% if field.name == 'q' %}col-md-6{% else %}col-md-4{% endif %}">
 
             {{ field.label_tag }}
             {{ field }}
