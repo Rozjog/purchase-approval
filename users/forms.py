@@ -1,0 +1,47 @@
+from django import forms
+from django.contrib.auth.forms import UserCreationForm
+
+from .models import User
+
+
+class CustomUserCreationForm(UserCreationForm):
+
+    display_name = forms.CharField(
+        max_length=150,
+        required=True,
+        label="Имя для отображения",
+    )
+
+    email = forms.EmailField(
+        required=True,
+        label="Электронная почта",
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = (
+            "username",
+            "display_name",
+            "email",
+        )
+        labels = {
+            "username": "Логин",
+        }
+
+    field_order = [
+        "username",
+        "display_name",
+        "email",
+        "password1",
+        "password2",
+    ]
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "Этот адрес электронной почты уже используется."
+            )
+
+        return email

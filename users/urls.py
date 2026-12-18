@@ -1,9 +1,20 @@
 from django.urls import path, reverse_lazy
 from django.contrib.auth import views as auth_views
+from . import views
 
 app_name = "users"
 
 urlpatterns = [
+    path(
+        "register/",
+        views.RegisterView.as_view(),
+        name="register",
+    ),
+    path(
+        "register-done/",
+        views.RegisterDoneView.as_view(),
+        name="register_done",
+    ),
     path(
         "password-change/",
         auth_views.PasswordChangeView.as_view(
