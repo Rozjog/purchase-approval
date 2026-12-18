@@ -45,3 +45,32 @@ class CustomUserCreationForm(UserCreationForm):
             )
 
         return email
+
+class UserProfileForm(forms.ModelForm):
+
+    display_name = forms.CharField(
+        max_length=150,
+        required=True,
+        label="Имя для отображения",
+    )
+
+    email = forms.EmailField(
+        required=True,
+        label="Электронная почта",
+    )
+
+    class Meta:
+        model = User
+        fields = ("display_name", "email")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+
+        if User.objects.filter(
+            email__iexact=email
+        ).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(
+                "Этот адрес электронной почты уже используется."
+            )
+
+        return email

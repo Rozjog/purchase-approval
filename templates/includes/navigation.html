@@ -35,13 +35,12 @@
 
         {% if user.is_authenticated %}
             
-            <a href="{% url 'users:password_change' %}">
-                Сменить пароль
+            <a
+                href="{% url 'users:profile' %}"
+                class="nav-link"
+            >
+                {{ user.display_name|default:user.username }}
             </a>
-
-            <span class="text-muted">
-                {{ user.username }}
-            </span>
 
             <form
                 method="post"
