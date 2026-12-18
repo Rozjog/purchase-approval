@@ -7,7 +7,6 @@ from purchase_approval.utils import DataMixin
 class HomePageView(DataMixin, TemplateView):
 
     template_name = "homepage/index.html"
-    title_page = "Главная"
 
 
 def page_not_found(request, exception):
