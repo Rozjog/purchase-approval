@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "includes/cabinet_tabs.html" with tab="approvals" %}
     {% if approval %}
         <div class="card">
             <div class="card-body">

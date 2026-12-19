@@ -12,21 +12,6 @@
     </a>
 
     <a class="nav-link"
-        href="{% url 'purchase_requests:requests' %}">
-        Заявки ({{ requests_count }})
-    </a>
-
-    <a class="nav-link"
-        href="{% url 'approvals:approvals' %}">
-        Согласования
-    </a>
-
-    <a class="nav-link"
-        href="{% url 'decisions:decisions' %}">
-        Решения
-    </a>
-
-    <a class="nav-link"
         href="{% url 'purchase_requests:statistics' %}">
         Статистика
     </a>
@@ -39,7 +24,7 @@
                 href="{% url 'users:profile' %}"
                 class="nav-link"
             >
-                {{ user.display_name|default:user.username }}
+                Личный кабинет · {{ user.display_name|default:user.username }}
             </a>
 
             {% if is_manager %}

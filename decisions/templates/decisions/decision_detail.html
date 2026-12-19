@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "includes/cabinet_tabs.html" with tab="decisions" %}
     {% if decision %}
         <div class="card">
             <div class="card-body">
@@ -37,13 +38,18 @@
                 </p>
 
                 <p class="card-text">
+                    <strong>Рассмотрел:</strong>
+                    {{ decision.approval.employee.name }}
+                </p>
+
+                <p class="card-text">
                     <strong>Результат:</strong>
                     {{ decision.result }}
                 </p>
 
                 <p class="card-text">
                     <strong>Комментарий:</strong>
-                    {{ decision.comment }}
+                    {{ decision.comment|default:"—" }}
                 </p>
             </div>
         </div>

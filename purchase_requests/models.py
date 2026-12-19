@@ -11,6 +11,8 @@ class RequestQuerySet(models.QuerySet):
     def accessible_to(self, user, permission="view_request"):
         if not user.is_authenticated:
             return self.none()
+        if permission == "view_request" and user.is_manager:
+            return self
         if user.has_perm(f"purchase_requests.{permission}"):
             return self
         return self.filter(employee__user=user)

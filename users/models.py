@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils.functional import cached_property
 
 
 class User(AbstractUser):
@@ -8,6 +9,12 @@ class User(AbstractUser):
         blank=True,
         verbose_name="Имя для отображения",
     )
+
+    @cached_property
+    def is_manager(self):
+        return self.is_active and self.groups.filter(
+            name="Менеджеры закупок"
+        ).exists()
 
     class Meta:
         verbose_name = "Пользователь"

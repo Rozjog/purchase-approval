@@ -11,39 +11,13 @@
         Система согласования закупок.
     </p>
 
-    <p>
-        Приложение позволяет просматривать сотрудников,
-        заявки на закупки, согласования и принятые решения.
-    </p>
+    <p>Создавайте заявки на закупку и отслеживайте их статус в личном кабинете.</p>
 
-    <h2>Основные разделы</h2>
-
-    <a
-        href="{% url 'employees:employees' %}"
-        class="btn btn-primary me-2"
-    >
-        Сотрудники
-    </a>
-
-    <a
-        href="{% url 'purchase_requests:requests' %}"
-        class="btn btn-primary me-2"
-    >
-        Заявки
-    </a>
-
-    <a
-        href="{% url 'approvals:approvals' %}"
-        class="btn btn-secondary me-2"
-    >
-        Согласования
-    </a>
-
-    <a
-        href="{% url 'decisions:decisions' %}"
-        class="btn btn-secondary"
-    >
-        Решения
-    </a>
+    {% if user.is_authenticated %}
+        <a href="{% url 'users:profile' %}" class="btn btn-primary me-2">Личный кабинет</a>
+    {% else %}
+        <a href="{% url 'homepage:login' %}" class="btn btn-primary me-2">Войти</a>
+        <a href="{% url 'users:register' %}" class="btn btn-secondary">Зарегистрироваться</a>
+    {% endif %}
 
 {% endblock %}

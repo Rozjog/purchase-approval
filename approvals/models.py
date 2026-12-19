@@ -23,19 +23,12 @@ class Approval(models.Model):
     )
 
     def can_approve(self):
-        if (
-            self.request.amount <= 250000
-            and self.employee.role == "Руководитель отдела"
-        ):
-            return True
-
-        if (
-            self.request.amount > 250000
-            and self.employee.role == "Директор"
-        ):
-            return True
-
-        return False
+        user = self.employee.user
+        return bool(
+            user and user.is_manager
+            and self.request.employee_id != self.employee_id
+            and self.request.status == self.request.Status.CREATED
+        )
 
     def __str__(self):
         return f"Согласование №{self.pk}"

@@ -10,6 +10,8 @@ from .models import Request
 class ApprovalInline(admin.TabularInline):
     model = Approval
     fields = ("employee", "status")
+    exclude = ("requires_director",)
+
     readonly_fields = ("employee", "status")
     extra = 0
     can_delete = False
@@ -28,7 +30,6 @@ class RequestAdmin(admin.ModelAdmin):
         "contractor",
         "employee",
         "status",
-        "requires_director",
         "approvals_count",
         "site_link",
     )
@@ -36,10 +37,11 @@ class RequestAdmin(admin.ModelAdmin):
     list_display_links = ("name",)
     list_editable = ("contractor",)
 
+    exclude = ("requires_director",)
+
     readonly_fields = (
         "id",
         "slug",
-        "requires_director",
     )
 
     search_fields = (
@@ -51,7 +53,6 @@ class RequestAdmin(admin.ModelAdmin):
     list_filter = (
         "status",
         "employee",
-        "requires_director",
     )
 
     ordering = ("id",)

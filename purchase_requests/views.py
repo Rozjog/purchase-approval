@@ -1,7 +1,9 @@
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q, Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
@@ -136,7 +138,9 @@ class RequestDetailView(LoginRequiredMixin, DataMixin, DetailView):
     def get_queryset(self):
         return Request.objects.accessible_to(
             self.request.user
-        ).select_related("employee")
+        ).select_related("employee").prefetch_related(
+            "approvals__employee", "approvals__decisions"
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -197,6 +201,15 @@ class RequestUpdateView(
 
     pk_url_kwarg = "request_id"
 
+    @transaction.atomic
+    def form_valid(self, form):
+        # Пока форма была открыта, менеджер мог принять решение.
+        if not self.get_queryset().filter(pk=self.object.pk).update(
+            status=Request.Status.CREATED
+        ):
+            raise Http404
+        return super().form_valid(form)
+
     login_url = reverse_lazy("homepage:login")
     success_url = reverse_lazy("purchase_requests:requests")
 
@@ -210,14 +223,11 @@ class RequestUpdateView(
 @login_required(login_url="homepage:login")
 def request_cancel(request, request_id):
 
-    purchase_request = get_object_or_404(
-        Request.objects.accessible_to(
-            request.user, "cancel_request"
-        ).created().filter(approvals__isnull=True),
-        pk=request_id,
-    )
-
-    purchase_request.cancel()
+    eligible = Request.objects.accessible_to(
+        request.user, "cancel_request"
+    ).created().filter(pk=request_id, approvals__isnull=True)
+    if not eligible.update(status=Request.Status.CANCELLED):
+        raise Http404
 
     return redirect("purchase_requests:requests")
 

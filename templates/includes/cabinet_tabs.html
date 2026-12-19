@@ -1,0 +1,14 @@
+<nav class="nav nav-tabs mb-4" aria-label="Личный кабинет">
+    <a class="nav-link{% if tab == 'profile' %} active{% endif %}"
+       href="{% url 'users:profile' %}">Профиль</a>
+    <a class="nav-link{% if tab == 'requests' %} active{% endif %}"
+       href="{% url 'purchase_requests:requests' %}">
+        {% if is_manager %}Заявки{% else %}Мои заявки{% endif %} ({{ requests_count }})
+    </a>
+    {% if is_manager %}
+        <a class="nav-link{% if tab == 'approvals' %} active{% endif %}"
+           href="{% url 'approvals:approvals' %}">Согласования</a>
+        <a class="nav-link{% if tab == 'decisions' %} active{% endif %}"
+           href="{% url 'decisions:decisions' %}">Решения</a>
+    {% endif %}
+</nav>

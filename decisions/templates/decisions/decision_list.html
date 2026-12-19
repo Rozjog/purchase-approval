@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "includes/cabinet_tabs.html" with tab="decisions" %}
     <h1>Решения по согласованиям</h1>
 
     {% for decision in decisions %}
@@ -25,13 +26,18 @@
                 </p>
 
                 <p class="card-text">
+                    <strong>Рассмотрел:</strong>
+                    {{ decision.approval.employee.name }}
+                </p>
+
+                <p class="card-text">
                     <strong>Результат:</strong>
                     {{ decision.result }}
                 </p>
 
                 <p class="card-text">
                     <strong>Комментарий:</strong>
-                    {{ decision.comment }}
+                    {{ decision.comment|default:"—" }}
                 </p>
 
                 <a
