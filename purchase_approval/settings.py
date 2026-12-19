@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,7 +22,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-buqq)z*=ym^)4ui8dyavuu1*2j2r#z&z9*yx&d_1ef$i4sfm&q'
+key_path = BASE_DIR / ".django_secret_key"
+if not key_path.exists():
+    key_path.write_text(get_random_secret_key(), encoding="utf-8")
+SECRET_KEY = key_path.read_text(encoding="utf-8").strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True    
@@ -74,6 +79,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "homepage.context_processors.purchase_context",
+                "users.context_processors.navigation_context",
             ],
         },
     },

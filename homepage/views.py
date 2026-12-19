@@ -6,6 +6,7 @@ from purchase_approval.utils import DataMixin
 
 class HomePageView(DataMixin, TemplateView):
 
+    title_page = "Главная"
     template_name = "homepage/index.html"
 
 

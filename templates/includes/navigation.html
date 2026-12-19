@@ -42,6 +42,10 @@
                 {{ user.display_name|default:user.username }}
             </a>
 
+            {% if is_manager %}
+                <span class="badge bg-secondary">Менеджер</span>
+            {% endif %}
+
             <form
                 method="post"
                 action="{% url 'homepage:logout' %}"

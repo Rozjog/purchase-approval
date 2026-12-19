@@ -1,4 +1,3 @@
-
 from io import BytesIO
 from tempfile import TemporaryDirectory
 
@@ -30,7 +29,9 @@ class RequestTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
+        cls.user = User.objects.create_user(username="ivan")
         cls.employee = Employee.objects.create(
+            user=cls.user,
             name="Иван Иванов",
             role="Руководитель отдела",
         )
@@ -57,6 +58,9 @@ class RequestTests(TestCase):
             employee=cls.employee,
             status=Request.Status.CANCELLED,
         )
+
+    def setUp(self):
+        self.client.force_login(self.user)
 
     def test_custom_queryset(self):
         self.assertEqual(Request.objects.created().count(), 1)
@@ -847,3 +851,115 @@ class RequestFormScenarioTests(TestCase):
                         self.purchase_request.image.name
                     )
                 )
+
+
+class RequestAccessTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(username="first")
+        cls.other = User.objects.create_user(username="second")
+        for user in (cls.user, cls.other):
+            employee = Employee.objects.create(
+                user=user, name=user.username, role="Сотрудник"
+            )
+            cls.item = Request.objects.create(
+                employee=employee,
+                name=user.username,
+                amount=500,
+                contractor="DNS",
+            )
+        cls.list_url = reverse("purchase_requests:requests")
+        cls.detail = cls.item.get_absolute_url()
+        cls.numeric = reverse(
+            "purchase_requests:request_detail_by_id", args=[cls.item.pk]
+        )
+        cls.edit = reverse(
+            "purchase_requests:request_update", args=[cls.item.pk]
+        )
+        cls.cancel = reverse(
+            "purchase_requests:request_cancel", args=[cls.item.pk]
+        )
+
+    def test_guest(self):
+        for url in (
+            self.list_url,
+            self.detail,
+            self.numeric,
+            self.edit,
+            reverse("purchase_requests:request_create"),
+            self.cancel,
+        ):
+            method = (
+                self.client.post if url == self.cancel else self.client.get
+            )
+            self.assertRedirects(
+                method(url), f"{reverse('homepage:login')}?next={url}"
+            )
+        for name in ("employees:employees", "purchase_requests:statistics"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+
+    def test_owner_scope(self):
+        self.client.force_login(self.user)
+        response = self.client.get(
+            self.list_url,
+            {
+                "q": "DNS",
+                "sort": "amount_desc",
+                "employee": "second",
+            },
+        )
+        self.assertNotIn("employee", response.context["form"].fields)
+        self.assertEqual(
+            [r.employee.user_id for r in response.context["requests"]],
+            [self.user.pk],
+        )
+        for url in (self.detail, self.numeric, self.edit):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(self.cancel).status_code, 404)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, Request.Status.CREATED)
+        self.client.force_login(self.other)
+        self.assertRedirects(self.client.get(self.numeric), self.detail)
+
+    def test_permissions(self):
+        from django.contrib.auth.models import Group, Permission
+
+        group = Group.objects.create(name="Менеджеры закупок")
+        permissions = Permission.objects.filter(
+            content_type__app_label="purchase_requests",
+            content_type__model="request",
+        )
+        group.permissions.add(permissions.get(codename="view_request"))
+        self.user.groups.add(group)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(self.detail).status_code, 200)
+        self.assertEqual(self.client.get(self.edit).status_code, 404)
+        group.permissions.add(permissions.get(codename="change_request"))
+        page = self.client.get(self.list_url)
+        self.assertContains(page, "Менеджер")
+        self.assertContains(page, self.edit)
+        self.assertNotContains(page, self.cancel)
+        self.assertEqual(self.client.get(self.edit).status_code, 200)
+        self.assertEqual(self.client.post(self.cancel).status_code, 404)
+        cancel = permissions.get(codename="cancel_request")
+        self.user.user_permissions.add(cancel)
+        self.assertContains(self.client.get(self.list_url), self.cancel)
+        self.user.user_permissions.remove(cancel)
+        self.assertEqual(self.client.post(self.cancel).status_code, 404)
+        group.permissions.add(cancel)
+        self.user.groups.remove(group)
+        self.assertNotContains(self.client.get(self.list_url), "Менеджер")
+        self.assertEqual(self.client.post(self.cancel).status_code, 404)
+        self.user.groups.add(group)
+        self.assertRedirects(self.client.post(self.cancel), self.list_url)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, Request.Status.CANCELLED)
+        self.assertEqual(self.client.post(self.cancel).status_code, 404)
+
+    def test_admin_related_requests(self):
+        admin = User.objects.create_superuser(username="admin")
+        self.client.force_login(admin)
+        page = self.client.get(
+            reverse("admin:users_user_change", args=[self.other.pk])
+        )
+        self.assertContains(page, f"№{self.item.pk} {self.item.name}")
