@@ -1,5 +1,6 @@
 
 from django.db import models, transaction
+from django.utils import timezone
 
 
 class Decision(models.Model):
@@ -26,7 +27,8 @@ class Decision(models.Model):
 
             purchase_request = self.approval.request
             purchase_request.status = self.result
-            purchase_request.save(update_fields=["status"])
+            purchase_request.closed_at = timezone.now()
+            purchase_request.save(update_fields=["status", "closed_at"])
 
     def __str__(self):
         return f"Решение №{self.pk}"

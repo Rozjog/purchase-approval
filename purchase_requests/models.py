@@ -2,6 +2,7 @@ from uuid import uuid4
 from django.db import models, transaction
 from django.db.models import Case, Value, When
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.text import slugify
 from unidecode import unidecode
 
@@ -16,6 +17,12 @@ class RequestQuerySet(models.QuerySet):
         if user.has_perm(f"purchase_requests.{permission}"):
             return self
         return self.filter(employee__user=user)
+
+    def history_for(self, user):
+        completed = self.exclude(status=self.model.Status.CREATED)
+        if user.is_manager:
+            return completed
+        return completed.filter(employee__user=user)
 
     def created(self):
         return self.filter(status=self.model.Status.CREATED)
@@ -78,6 +85,10 @@ class Request(models.Model):
         choices=Status.choices,
         default=Status.CREATED,
         verbose_name="Статус заявки",
+    )
+
+    closed_at = models.DateTimeField(
+        "Дата завершения", null=True, editable=False
     )
 
     requires_director = models.GeneratedField(
@@ -144,7 +155,8 @@ class Request(models.Model):
 
     def cancel(self):
         self.status = self.Status.CANCELLED
-        self.save(update_fields=["status"])
+        self.closed_at = timezone.now()
+        self.save(update_fields=["status", "closed_at"])
 
     def get_absolute_url(self):
         return reverse(

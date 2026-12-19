@@ -32,18 +32,6 @@ class RequestFilterForm(forms.Form):
         ),
     )
 
-    status = forms.ChoiceField(
-        required=False,
-        label="Статус заявки",
-        choices=[
-            ("", "Все статусы"),
-            *Request.Status.choices,
-        ],
-        widget=forms.Select(
-            attrs={"class": "form-select"}
-        ),
-    )
-
     sort = forms.ChoiceField(
         required=False,
         initial="id",

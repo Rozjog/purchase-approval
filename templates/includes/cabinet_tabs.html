@@ -8,7 +8,7 @@
     {% if is_manager %}
         <a class="nav-link{% if tab == 'approvals' %} active{% endif %}"
            href="{% url 'approvals:approvals' %}">Согласования</a>
-        <a class="nav-link{% if tab == 'decisions' %} active{% endif %}"
-           href="{% url 'decisions:decisions' %}">Решения</a>
     {% endif %}
+    <a class="nav-link{% if tab == 'decisions' %} active{% endif %}"
+       href="{% url 'decisions:decisions' %}">Решения</a>
 </nav>

@@ -1,54 +1,35 @@
 {% extends "base.html" %}
 
-{% block title %}
-Решения — Purchase Approval
-{% endblock %}
+{% block title %}Решения — Purchase Approval{% endblock %}
 
 {% block content %}
 {% include "includes/cabinet_tabs.html" with tab="decisions" %}
-    <h1>Решения по согласованиям</h1>
+<h1>Решения по заявкам</h1>
 
-    {% for decision in decisions %}
-        <div class="card mb-3">
-            <div class="card-body">
-                <h2 class="card-title">
-                    Решение №{{ decision.id }}
-                </h2>
-
-                <p class="card-text">
-                    <strong>Согласование:</strong>
-                    №{{ decision.approval_id }}
-                </p>
-
-                <p class="card-text">
-                    <strong>Заявка:</strong>
-                    {{ decision.approval.request.name }}
-                </p>
-
-                <p class="card-text">
-                    <strong>Рассмотрел:</strong>
-                    {{ decision.approval.employee.name }}
-                </p>
-
-                <p class="card-text">
-                    <strong>Результат:</strong>
-                    {{ decision.result }}
-                </p>
-
-                <p class="card-text">
-                    <strong>Комментарий:</strong>
-                    {{ decision.comment|default:"—" }}
-                </p>
-
-                <a
-                    href="{% url 'decisions:decision_detail' decision.id %}"
-                    class="btn btn-primary"
-                >
-                    Подробнее
-                </a>
-            </div>
+{% for item in history %}
+    <article class="card mb-3">
+        <div class="card-body">
+            <h2 class="card-title">№{{ item.pk }} · {{ item.name }}</h2>
+            <p class="card-text">
+                {% if is_manager %}{{ item.employee.name }} · {% endif %}
+                {{ item.contractor }} · {{ item.amount }} руб.
+            </p>
+            <p class="card-text">
+                <strong>Статус:</strong> {{ item.status }}
+                {% if item.closed_at %} · {{ item.closed_at|date:"d.m.Y H:i" }}{% endif %}
+            </p>
+            {% for approval in item.approvals.all %}
+                {% for decision in approval.decisions.all %}
+                    <p class="card-text"><strong>Рассмотрел:</strong> {{ approval.employee.name }}</p>
+                    {% if decision.comment %}
+                        <p class="card-text"><strong>Комментарий:</strong> {{ decision.comment }}</p>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+            <a href="{{ item.get_absolute_url }}" class="btn btn-primary">Подробнее</a>
         </div>
-    {% empty %}
-        <p>Решений пока нет.</p>
-    {% endfor %}
+    </article>
+{% empty %}
+    <p>Завершённых заявок пока нет.</p>
+{% endfor %}
 {% endblock %}

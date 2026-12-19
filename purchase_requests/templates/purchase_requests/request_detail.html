@@ -2,7 +2,11 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% include "includes/cabinet_tabs.html" with tab="requests" %}
+{% if purchase_request.status == "Создана" %}
+    {% include "includes/cabinet_tabs.html" with tab="requests" %}
+{% else %}
+    {% include "includes/cabinet_tabs.html" with tab="decisions" %}
+{% endif %}
 
 <div class="card">
 
@@ -36,6 +40,10 @@
             <strong>Статус:</strong>
             {{ purchase_request.status }}
         </p>
+
+        {% if purchase_request.closed_at %}
+            <p class="card-text"><strong>Завершена:</strong> {{ purchase_request.closed_at|date:"d.m.Y H:i" }}</p>
+        {% endif %}
 
         {% for approval in purchase_request.approvals.all %}
             {% for decision in approval.decisions.all %}
@@ -84,11 +92,17 @@
 
 </div>
 
+{% if purchase_request.status == "Создана" %}
 <a
     href="{% url 'purchase_requests:requests' %}"
     class="btn btn-outline-secondary mt-3"
 >
     ← К списку заявок
 </a>
+{% else %}
+<a href="{% url 'decisions:decisions' %}" class="btn btn-outline-secondary mt-3">
+    ← К решениям
+</a>
+{% endif %}
 
 {% endblock %}

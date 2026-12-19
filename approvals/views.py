@@ -2,6 +2,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from decisions.models import Decision
@@ -48,7 +49,7 @@ def review(request, request_id):
     with transaction.atomic():
         # Только первый менеджер может завершить рассмотрение.
         pending = pending_requests(request.user).filter(pk=item.pk)
-        if not pending.update(status=result):
+        if not pending.update(status=result, closed_at=timezone.now()):
             raise Http404
         existing = item.approvals.filter(employee=employee).first()
         if existing:

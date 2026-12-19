@@ -122,7 +122,7 @@ class RequestAdmin(admin.ModelAdmin):
             pk__in=ids,
             status=Request.Status.CANCELLED,
             approvals__isnull=True,
-        ).update(status=Request.Status.CREATED)
+        ).update(status=Request.Status.CREATED, closed_at=None)
 
         self.message_user(
             request,

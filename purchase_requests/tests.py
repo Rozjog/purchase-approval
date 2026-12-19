@@ -68,6 +68,9 @@ class RequestTests(TestCase):
         self.assertEqual(Request.objects.cancelled().count(), 1)
 
     def test_amount_filter(self):
+        Request.objects.filter(pk=self.request2.pk).update(
+            status=Request.Status.CREATED
+        )
         response = self.client.get(
             reverse("purchase_requests:requests"),
             {"min_amount": "100000"},
@@ -78,6 +81,9 @@ class RequestTests(TestCase):
         self.assertNotContains(response, "Покупка канцтоваров")
 
     def test_search(self):
+        Request.objects.filter(pk=self.request2.pk).update(
+            status=Request.Status.CREATED
+        )
         response = self.client.get(
             reverse("purchase_requests:requests"),
             {"q": "ноут"},
@@ -123,7 +129,7 @@ class RequestTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_pagination(self):
-        for number in range(4):
+        for number in range(6):
             Request.objects.create(
                 name=f"Тестовая закупка {number}",
                 amount=1000,
@@ -151,7 +157,7 @@ class RequestTests(TestCase):
         )
 
     def test_pagination_preserves_filters(self):
-        for number in range(6):
+        for number in range(7):
             Request.objects.create(
                 name=f"Оборудование {number}",
                 amount=100000 + number,
@@ -247,7 +253,7 @@ class RequestTests(TestCase):
             "Заявки на закупку",
         )
 
-        self.assertEqual(response.context["total_requests"], 3)
+        self.assertEqual(response.context["total_requests"], 1)
 
         self.assertContains(
             response,

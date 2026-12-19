@@ -6,6 +6,7 @@ from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import (
     ListView,
@@ -52,7 +53,6 @@ class RequestListView(LoginRequiredMixin, DataMixin, ListView):
 
         search = ""
         min_amount = None
-        status = ""
         sort = "id"
 
         if self.filter_valid:
@@ -60,7 +60,6 @@ class RequestListView(LoginRequiredMixin, DataMixin, ListView):
 
             search = data.get("q") or ""
             min_amount = data.get("min_amount")
-            status = data.get("status") or ""
             sort = data.get("sort") or "id"
 
         elif self.filter_form.is_bound:
@@ -72,6 +71,7 @@ class RequestListView(LoginRequiredMixin, DataMixin, ListView):
             super()
             .get_queryset()
             .accessible_to(self.request.user)
+            .created()
             .select_related("employee")
             .annotate(
                 has_approvals=Exists(
@@ -91,11 +91,6 @@ class RequestListView(LoginRequiredMixin, DataMixin, ListView):
         if min_amount is not None:
             requests_list = requests_list.filter(
                 amount__gte=min_amount
-            )
-
-        if status:
-            requests_list = requests_list.filter(
-                status=status
             )
 
         sort_fields = {
@@ -126,6 +121,11 @@ class RequestListView(LoginRequiredMixin, DataMixin, ListView):
         )
 
 
+def visible_requests(user):
+    active = Request.objects.accessible_to(user).created()
+    return active | Request.objects.history_for(user)
+
+
 class RequestDetailView(LoginRequiredMixin, DataMixin, DetailView):
 
     model = Request
@@ -136,9 +136,9 @@ class RequestDetailView(LoginRequiredMixin, DataMixin, DetailView):
     slug_url_kwarg = "slug"
 
     def get_queryset(self):
-        return Request.objects.accessible_to(
-            self.request.user
-        ).select_related("employee").prefetch_related(
+        return visible_requests(self.request.user).select_related(
+            "employee"
+        ).prefetch_related(
             "approvals__employee", "approvals__decisions"
         )
 
@@ -226,7 +226,9 @@ def request_cancel(request, request_id):
     eligible = Request.objects.accessible_to(
         request.user, "cancel_request"
     ).created().filter(pk=request_id, approvals__isnull=True)
-    if not eligible.update(status=Request.Status.CANCELLED):
+    if not eligible.update(
+        status=Request.Status.CANCELLED, closed_at=timezone.now()
+    ):
         raise Http404
 
     return redirect("purchase_requests:requests")
@@ -236,7 +238,7 @@ def request_cancel(request, request_id):
 def request_detail_by_id(request, request_id):
 
     purchase_request = get_object_or_404(
-        Request.objects.accessible_to(request.user),
+        visible_requests(request.user),
         pk=request_id,
     )
 
